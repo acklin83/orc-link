@@ -1,0 +1,59 @@
+# Builds ORC Link on macOS, Windows and Linux and runs the tests.
+# Windows is checked only here; macOS and Linux also locally (scripts/).
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            cfg: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
+          - os: windows-latest
+            cfg: ""
+          - os: ubuntu-24.04
+            cfg: ""
+    runs-on: ${{ matrix.os }}
+    env:
+      ORCLINK_PORT: "9"   # no loaded instance reaches an ORC
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libxi-dev libegl-dev libglu1-mesa-dev mesa-common-dev
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${{ matrix.cfg }}"
+        shell: bash
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Load the plug-ins (host_check)
+        shell: bash
+        run: |
+          hc=$(find build/host_check_artefacts -type f \( -name host_check -o -name host_check.exe \) | head -1)
+          "$hc" "$(find build/ORCLink_artefacts -type d -name 'ORC Link.vst3' | head -1)" \
+                "$(find build/ORCLinkBus_artefacts -type d -name 'ORC Link Bus.vst3' | head -1)"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: orc-link-${{ runner.os }}
+          path: |
+            build/**/VST3/*.vst3
+            build/**/AU/*.component

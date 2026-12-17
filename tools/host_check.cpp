@@ -53,9 +53,22 @@ int main(int argc, char** argv)
     juce::AudioPluginFormatManager fm;
     juce::addHeadlessDefaultFormatsToManager(fm);
 
-    if (argc < 2) { std::printf("usage: host_check <plug-in>...\n"); return 2; }
+    if (argc < 2) { std::printf("usage: host_check <plug-in>... [--au]\n"); return 2; }
+    // AUs are found by the system, not by path: --au means every installed AU of
+    // maker code Strs with subtype OrcL or OrcB (scripts/install-mac.sh first).
+    juce::StringArray items;
     for (int a = 1; a < argc; ++a) {
-        const juce::String path = juce::String::fromUTF8(argv[a]);
+        const juce::String arg = juce::String::fromUTF8(argv[a]);
+        if (arg != "--au") { items.add(arg); continue; }
+        bool any = false;
+        for (auto* format : fm.getFormats()) {
+            if (format->getName() != "AudioUnit") continue;
+            for (const auto& id : format->searchPathsForPlugins({}, false, false))
+                if (id.contains(",Strs") && (id.contains("OrcL,") || id.contains("OrcB,"))) { items.add(id); any = true; }
+        }
+        check(any, "--au: installed ORC Link AUs found");
+    }
+    for (const juce::String& path : items) {
         bool found = false;
         for (auto* format : fm.getFormats()) {
             if (!format->fileMightContainThisPluginType(path)) continue;

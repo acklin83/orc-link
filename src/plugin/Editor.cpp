@@ -69,7 +69,7 @@ void Editor::paint(juce::Graphics& g)
     g.setFont(juce::FontOptions(15.0f));
     row(orcLine(st), st.state == Hub::State::Connected ? kOn : kWarn);
     if (st.state == Hub::State::Connected && st.mode == Hub::Mode::Local)
-        row("This ORC has no instance list yet: ORC Link keeps it", kDim);
+        row("Older ORC: CHANNEL picks among this DAW's ORC Links", kDim);
     row("Host: " + proc_.host(), kText);
 
     auto trackRow = r.removeFromTop(22);
