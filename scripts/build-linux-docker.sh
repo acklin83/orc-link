@@ -17,9 +17,9 @@ docker run --rm -v "$PWD:/src:ro" -e JUCE_ARG="$JUCE_ARG" ubuntu:24.04 sh -euc '
     libxrender-dev libxi-dev libegl-dev libglu1-mesa-dev mesa-common-dev > /dev/null
   cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release $JUCE_ARG > /build.log 2>&1 || { tail -40 /build.log; exit 1; }
   cmake --build /build -j"$(nproc)" > /build.log 2>&1 || { grep -E "error" /build.log | head -40; tail -20 /build.log; exit 1; }
-  grep -E "src/.*warning|tests/.*warning|tools/.*warning" /build.log || true
+  grep -E "^/src/(src|tests|tools)/.*warning" /build.log || echo "no warnings in the ORC Link sources"
   ls -d "/build/ORCLink_artefacts/Release/VST3/ORC Link.vst3" "/build/ORCLinkBus_artefacts/Release/VST3/ORC Link Bus.vst3"
-  find /build/*_artefacts/Release/VST3 -name "*.so" -exec file {} \;
+  find /build/*_artefacts/Release/VST3 -name "*.so"
   cd /build && ctest --output-on-failure
   echo "--- host_check (VST3) ---"
   ORCLINK_PORT=9 /build/host_check_artefacts/Release/host_check \

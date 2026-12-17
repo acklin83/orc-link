@@ -44,6 +44,7 @@ public:
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
     void prepareToPlay(double, int) override {}
     void releaseResources() override {}
+    using juce::AudioProcessor::processBlock;   // the double version stays JUCE's
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     bool hasEditor() const override { return true; }
