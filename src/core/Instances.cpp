@@ -43,7 +43,7 @@ int Instances::numberOf(const std::string& id) const
     return 0;
 }
 
-std::string Instances::step(Part p, const std::string& from, int delta) const
+std::string Instances::step(Part p, const std::string& from, int delta, bool round) const
 {
     std::vector<const Instance*> part;
     for (const Instance& i : list_)
@@ -53,7 +53,8 @@ std::string Instances::step(Part p, const std::string& from, int delta) const
     for (int k = 0; k < static_cast<int>(part.size()); ++k)
         if (part[static_cast<size_t>(k)]->id == from) at = k;
     if (at < 0) return part.front()->id;
-    const int to = std::clamp(at + delta, 0, static_cast<int>(part.size()) - 1);
+    const int n = static_cast<int>(part.size());
+    const int to = round ? ((at + delta) % n + n) % n : std::clamp(at + delta, 0, n - 1);
     return part[static_cast<size_t>(to)]->id;
 }
 

@@ -25,6 +25,9 @@ int main()
     same(in.step(Part::cs, c, 5), d, "step clamps at the end");
     same(in.step(Part::cs, c, -5), a, "step clamps at the start");
     same(in.step(Part::cs, "other-hub.3", 1), a, "step from someone else's id: the first");
+    same(in.step(Part::cs, d, 1, true), a, "round: past the end to the first");
+    same(in.step(Part::cs, a, -1, true), d, "round: before the first to the last");
+    same(in.step(Part::bc, b, 1, true), b, "round with one: itself");
 
     in.select(Part::cs, c);
     same(in.selected(Part::cs), c, "selected");

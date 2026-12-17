@@ -283,7 +283,8 @@ void Hub::handle_(const std::string& line)
         }
         case K::Spick: {
             if (!in.part || st_.mode != Mode::Local) return;
-            const std::string to = inst_.step(*in.part, inst_.selected(*in.part), in.delta);
+            // Round, as ORC steps its own list (DawBridge.cpp stripPick).
+            const std::string to = inst_.step(*in.part, inst_.selected(*in.part), in.delta > 0 ? 1 : -1, true);
             if (to.empty() || to == inst_.selected(*in.part)) return;
             inst_.select(*in.part, to);
             sendStrip_(*in.part);

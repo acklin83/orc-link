@@ -42,9 +42,10 @@ public:
     const std::string& selected(Part p) const { return sel_[index(p)]; }
     void select(Part p, const std::string& id) { sel_[index(p)] = id; }
 
-    // The instance `delta` places on from `from` within a part, clamped at the ends;
-    // the first of the part when `from` is not one of it, "" when the part is empty.
-    std::string step(Part p, const std::string& from, int delta) const;
+    // The instance `delta` places on from `from` within a part, clamped at the ends
+    // (or round, as ORC steps its own list); the first of the part when `from` is not
+    // one of it, "" when the part is empty.
+    std::string step(Part p, const std::string& from, int delta, bool round = false) const;
     std::string first(Part p) const { return step(p, {}, 0); }
 
 private:

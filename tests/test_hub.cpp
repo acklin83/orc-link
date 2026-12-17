@@ -219,6 +219,13 @@ void orcList()
     juce::Thread::sleep(100);
     check(orc.lines("strip").empty(), "... and no strip from us");
 
+    // ORC hands the part back to us, then takes it away with an empty id (Q4).
+    orc.send("{\"ev\":\"ssel\",\"part\":\"cs\",\"id\":\"" + a + "\"}");
+    check(waitFor([&] { return hub.isSelected(a) && orc.lines("strip").size() == 1; }), "ssel back: selected, strip sent");
+    orc.send("{\"ev\":\"ssel\",\"part\":\"cs\",\"id\":\"\"}");
+    check(waitFor([&] { return !hub.isSelected(a); }), "ssel with id \"\": no longer ours");
+    orc.forget();
+
     hub.removeInstance(c);
     check(waitFor([&] { return orc.lines("inst").size() == 1; }), "remove: an inst line");
     if (const auto in = orc.lines("inst"); in.size() == 1)
@@ -296,8 +303,16 @@ void oldOrc()
 
     orc.forget();
     orc.send("{\"ev\":\"spick\",\"part\":\"cs\",\"d\":1}");
+    check(waitFor([&] { return orc.lines("strip").size() == 1; }) && hub.isSelected(a),
+          "spick past the end: round to the first, as ORC steps");
+
+    orc.forget();
+    orc.send("{\"ev\":\"spick\",\"part\":\"bc\",\"d\":1}");
     juce::Thread::sleep(150);
-    check(orc.lines("strip").empty() && hub.isSelected(b), "spick past the end: stays, nothing sent");
+    check(orc.lines("strip").empty() && hub.isSelected(c), "spick with one instance: stays, nothing sent");
+
+    orc.send("{\"ev\":\"spick\",\"part\":\"cs\",\"d\":-1}");
+    check(waitFor([&] { return hub.isSelected(b); }), "spick -1 from the first: the last");
 
     const std::string d = hub.addInstance(Part::cs);
     juce::Thread::sleep(100);

@@ -34,7 +34,7 @@ int main(int argc, char** argv)
     c.retryMs = 500;
     Hub hub(c);
     const char* names[] = { "Kick", "Snare", "Vox \xC3\xA4", "Bass", "Gtr" };
-    for (int i = 0; i < cs; ++i) hub.setTrack(hub.addInstance(Part::cs), names[i % 5], 0xFF000000u | (0x204060u * (i + 1)));
+    for (int i = 0; i < cs; ++i) hub.setTrack(hub.addInstance(Part::cs), names[i % 5], 0xFF000000u | (0x204060u * static_cast<unsigned>(i + 1)));
     for (int i = 0; i < bc; ++i) hub.setTrack(hub.addInstance(Part::bc), "Bus " + std::to_string(i + 1), std::nullopt);
 
     std::string last;
