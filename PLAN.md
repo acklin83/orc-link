@@ -65,9 +65,9 @@ Decisions [E]:
   the repository must stay public (F12: it will be).
 - **macOS 12.0** deployment target (forced by Xcode 27, see above), **universal** (arm64 + x86_64) like
   ORC [C: `Rea-Sixty/extension/CMakeLists.txt:1582`]. Development builds arm64 only, for speed.
-- Company name in the DAW's plug-in list: **"Störsender Studio"** (Franks rule: „Störsender Studio"
-  everywhere). TRAPS still says "Stoersender" [C: `Abzug/CMakeLists.txt:33`]. If any host or `auval`
-  trips over the "ö", I fall back to "Stoersender Studio" and say so.
+- Company name in the DAW's plug-in list: **"Stoersender"**, the same as TRAPS, Drums de Lion and Verb de
+  Lion [C: `Abzug/CMakeLists.txt:33`], so all are under one maker (Frank 17.12.2026: "orc link should
+  match"; first built as "Störsender Studio").
 - Manufacturer code `Strs` (TRAPS' [C: `Abzug/CMakeLists.txt:34`], one vendor in Logic's list), plug-in
   codes `OrcL` and `OrcB`. Bundle ids `ch.stoersender.orclink` and `ch.stoersender.orclinkbus` (ORC is
   `ch.stoersender.orc` [C: `Rea-Sixty/extension/CMakeLists.txt:1629`]).
@@ -174,7 +174,7 @@ I do **not** open any DAW or app. Frank tests by hand (section 7).
 ## 7. What Frank tests after stage 1
 
 On the Mac (Logic Pro, Studio Pro 8, REAPER are installed):
-1. **Logic Pro:** insert "Störsender Studio → ORC Link" (AU) on a track, and "ORC Link Bus" on a bus. Play:
+1. **Logic Pro:** insert "Stoersender → ORC Link" (AU) on a track, and "ORC Link Bus" on a bus. Play:
    sound unchanged. The window says "ORC: connected, slot N". ORC's DAW page lists the connection.
 2. **Studio Pro 8:** the same with the VST3; the window shows the track's name and colour (Studio Pro sends
    them; Logic may not [open]).

@@ -41,7 +41,7 @@ endif()
 
 function(orclink_plugin target product code bundle part_bc)
     juce_add_plugin(${target}
-        COMPANY_NAME              "Störsender Studio"
+        COMPANY_NAME              "Stoersender"   # as TRAPS, Drums de Lion, Verb de Lion (Frank 17.12.2026)
         COMPANY_WEBSITE           "https://github.com/acklin83/orc-link"
         BUNDLE_ID                 ${bundle}
         PLUGIN_MANUFACTURER_CODE  Strs
