@@ -98,6 +98,9 @@ function(orclink_plugin target product code bundle part_bc)
             add_custom_command(TARGET ${ft} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E make_directory "${bundle}/Contents/Helpers"
                 COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:orclink-scanner>" "${bundle}/Contents/Helpers/"
+                # A universal build's linker leaves the scanner unsigned; the bundle's
+                # signature needs its nested program signed first.
+                COMMAND codesign -f -s - "${bundle}/Contents/Helpers/orclink-scanner"
                 COMMAND codesign -f -s - "${bundle}"
                 VERBATIM)
         else()

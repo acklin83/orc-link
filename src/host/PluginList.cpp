@@ -103,7 +103,17 @@ bool OutOfProcessScanner::findPluginTypesFor(juce::AudioPluginFormat& format,
     if (ok)
         for (const auto* e : xml->getChildIterator()) {
             auto d = std::make_unique<juce::PluginDescription>();
-            if (d->loadFromXml(*e)) result.add(d.release());
+            if (!d->loadFromXml(*e)) continue;
+            // A VST3 without moduleinfo.json comes back named by the library inside its
+            // bundle (Windows: Contents/x86_64-win/X.vst3, Linux: the .so), JUCE's slow
+            // path in juce_VST3PluginFormatHeadless.cpp findAllTypesForFile. The list
+            // keeps the bundle that was asked about, as JUCE's fast path does: it loads
+            // on every system, and a rescan finds the entry up to date.
+            if (format.getName() == "VST3" && d->fileOrIdentifier != fileOrIdentifier) {
+                d->fileOrIdentifier = fileOrIdentifier;
+                d->lastFileModTime = juce::File(fileOrIdentifier).getLastModificationTime();
+            }
+            result.add(d.release());
         }
     out.deleteFile();
     return ok;   // crashed or failed: skip list

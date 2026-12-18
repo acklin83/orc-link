@@ -44,7 +44,7 @@ int main(int argc, char** argv)
         check(found.size() == 1 && found[0]->name == "ORC Link TestFx", "TestFx: one plug-in, by name");
         if (found.size() == 1) {
             check(found[0]->pluginFormatName == "VST3" && found[0]->fileOrIdentifier == testfx.getFullPathName(),
-                  "TestFx: format and file");
+                  "TestFx: format and file, the bundle (" + found[0]->fileOrIdentifier.toStdString() + ")");
             check(listable(*found[0]), "TestFx: listable");
         }
         found.clear();
