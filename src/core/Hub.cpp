@@ -83,6 +83,26 @@ void Hub::setTrack(const std::string& id, const std::string& name, std::optional
     if (inst_.selected(i->part) == id) sendStrip_(i->part);
 }
 
+void Hub::setPlugin(const std::string& id, const std::string& name)
+{
+    std::lock_guard<std::mutex> lk(mx_);
+    Instance* i = inst_.find(id);
+    if (!i || i->plugin == name) return;
+    i->plugin = name;
+    if (!ready_) return;
+    if (st_.mode == Mode::OrcList) send_(instLine({ i->part, i->id, i->track, i->plugin, i->argb, std::nullopt }));
+    if (inst_.selected(i->part) == id) sendStrip_(i->part);
+}
+
+void Hub::setBypass(const std::string& id, bool bypass)
+{
+    std::lock_guard<std::mutex> lk(mx_);
+    Instance* i = inst_.find(id);
+    if (!i || i->bypass == bypass) return;
+    i->bypass = bypass;
+    if (ready_ && inst_.selected(i->part) == id) sendStrip_(i->part);
+}
+
 Hub::Status Hub::status() const
 {
     std::lock_guard<std::mutex> lk(mx_);
@@ -124,7 +144,7 @@ void Hub::sendStrip_(Part p)
     s.plugin = i->plugin.empty() ? kNoPlugin : i->plugin;
     s.argb = i->argb;
     s.number = inst_.numberOf(id);
-    s.bypass = false;
+    s.bypass = i->bypass;
     send_(stripLine(s));
 }
 

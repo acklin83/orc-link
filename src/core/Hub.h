@@ -60,6 +60,8 @@ public:
     std::string addInstance(Part part);
     void removeInstance(const std::string& id);
     void setTrack(const std::string& id, const std::string& name, std::optional<std::uint32_t> argb);
+    void setPlugin(const std::string& id, const std::string& name);   // "" = none loaded
+    void setBypass(const std::string& id, bool bypass);
 
     Status status() const;
     bool isSelected(const std::string& id) const;

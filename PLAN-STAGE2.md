@@ -31,13 +31,18 @@ Like SSL 360 Link [R: SSL 360 v2.2.12 release notes 15.12.2026 and the Link manu
 - No chain inside one instance (Frank turned that down). SSL 2.2's "DAW Tracks" needs nothing in ORC Link:
   ORC already does that over MCU/HUI.
 
-**Not in stage 2:** maps, UC1 control of parameters, meters, GR, SOLO/CUT (stages 3-5); hosting AU or CLAP
-(question Q1); a sidechain input (question Q3).
+**Not in stage 2:** maps, UC1 control of parameters, meters, GR, SOLO/CUT (stages 3-5); hosting CLAP.
+
+**Frank, 18.12.2026:** Q1 host **VST3, plus AU on the Mac**; Q2 **512** parameters; Q3 sidechain **now**;
+plan approved to build.
 
 ## 2. Plug-in list and scan
 
-1. **Formats hosted:** VST3 on macOS, Windows and Linux [E, Q1]. JUCE hosts VST3 through
-   `VST3PluginFormat` [C: `juce_audio_processors_headless/format_types/juce_VST3PluginFormatImpl.h`].
+1. **Formats hosted:** VST3 on macOS, Windows and Linux, and AU on macOS (Frank, Q1). JUCE hosts them
+   through `VST3PluginFormat` and `AudioUnitPluginFormat`, switched on by `JUCE_PLUGINHOST_VST3` /
+   `JUCE_PLUGINHOST_AU` [C: `juce_audio_processors_headless/format/juce_PluginFormatDefs.h:54-62`,
+   `juce_audio_processors/format/juce_AudioPluginFormatManagerHelpers.cpp:38-50`]. Maps (stage 3) go by
+   plug-in ID, so the AU and the VST3 of one plug-in need a map each.
 2. **Effects only.** Instruments and MIDI-only plug-ins are left out. ORC Link and ORC Link Bus never list
    themselves (no ORC Link inside ORC Link) [E].
 3. **One list per user**, shared by every DAW, both plug-ins and every instance. Stored at
@@ -47,8 +52,8 @@ Like SSL 360 Link [R: SSL 360 v2.2.12 release notes 15.12.2026 and the Link manu
    (`juce::InterProcessLock`) [E].
 4. **The scan runs in a separate program, `ORC Link Scanner`.** A plug-in that crashes or hangs while
    it is being scanned takes only the scanner down, not the DAW.
-   - It is a small console program, built from this repo and shipped inside each plug-in bundle in
-     `Contents/Resources/`. VST3 is a bundle folder on all three systems
+   - It is a small console program, built from this repo and shipped inside each plug-in bundle:
+     `Contents/Helpers/` on macOS (re-signed with the bundle), `Contents/Resources/` on Windows and Linux. VST3 is a bundle folder on all three systems
      [C: `extras/Build/CMake/JUCEUtils.cmake:926`, `:1157`, `:1270`]; the AU bundle on macOS too.
    - ORC Link finds it from its own binary: `File::currentExecutableFile` is the plug-in, not the DAW
      (macOS/Linux `dladdr`, Windows the module's file name)
@@ -57,12 +62,12 @@ Like SSL 360 Link [R: SSL 360 v2.2.12 release notes 15.12.2026 and the Link manu
      [C: `juce_audio_processors/scanning/juce_KnownPluginList.h:192-216`]. Its AudioPluginHost scans out
      of process the same way, with `ChildProcessCoordinator` / `ChildProcessWorker`
      [C: `extras/AudioPluginHost/Source/UI/MainHostWindow.cpp:42-106`, `HostStartup.cpp:43`].
-   - One scanner run takes many plug-ins in a row and reports after each. If it dies or does not answer
-     within 60 s, that plug-in goes on the **skip list**, and a new scanner run continues with the next
-     one [E].
+   - One scanner run per plug-in file (or AU component). If it dies or does not answer within 60 s,
+     that plug-in goes on the **skip list** (JUCE's blacklist: a `false` from the custom scanner puts it
+     there [C: `juce_KnownPluginList.cpp:195-196`]), and the scan goes on with the next one [E].
    - Only new or changed plug-in files are scanned again (file date) [E].
 5. **When:** the first time the plug-in list is opened on a computer, and on **Rescan** [E]. The window
-   shows progress, and the skip list with a **Try again** per entry.
+   shows progress and how many were skipped; **Try skipped again** scans them once more [E].
 6. ⚠ [open] Apple silicon with a DAW running under Rosetta: the scanner starts in its native architecture
    and may list plug-ins the DAW cannot load. Checked only when it happens.
 
@@ -81,6 +86,9 @@ Like SSL 360 Link [R: SSL 360 v2.2.12 release notes 15.12.2026 and the Link manu
    passes through dry instead of waiting [E].
 4. **Channels:** mono or stereo, as in stage 1. A plug-in that has no mono layout runs in stereo on a mono
    track, with the same signal on both inputs and the left output used [E].
+5. **Sidechain (Frank, Q3):** ORC Link gets a second input, "Sidechain", mono or stereo, off until the DAW
+   switches it on. If the hosted plug-in has a sidechain input, it gets that signal; if ORC Link's is off,
+   the hosted plug-in's is switched off too, or gets silence where it cannot be switched off [E].
 
 ## 4. Latency
 
@@ -111,10 +119,13 @@ as an empty ORC Link.
   With its own bypass parameter, ORC Link does the bypassing itself in `processBlock`
   [C: `juce_audio_processors_headless/processors/juce_AudioProcessor.h:204-206`]. The DAW's bypass
   button then writes this parameter; stage 4's IN key writes the same one.
-- If the hosted plug-in has its own VST3 bypass parameter, ORC Link uses it (the plug-in bypasses itself,
-  with its own latency) [C: `juce_VST3PluginFormatImpl.h:2439-2452`, `:3135-3136`]. If not, ORC Link
-  passes the input through a delay as long as the reported latency, so nothing jumps in time, with a
-  10 ms crossfade on switching [E].
+- ORC Link always bypasses on its own: a 10 ms fade to the input, delayed by the reported latency, so
+  nothing jumps in time. The hosted plug-in keeps running, so it has no stale audio when it comes back.
+  Changed while building (18.12.2026): the first plan used the hosted plug-in's own bypass where it has
+  one. JUCE's VST3 wrapper gives every JUCE-built plug-in such a parameter, and its default bypass passes
+  the input without the latency [C: `juce_audio_plugin_client_VST3.cpp:3924-3927`,
+  `juce_audio_processors_headless/processors/juce_AudioProcessor.cpp:608-619`; host_check showed the
+  64-sample jump]. The hosted plug-in's bypass parameter stays out of the pool.
 
 ## 7. Every parameter automatable (F7)
 
@@ -172,13 +183,10 @@ automation lane, and real third-party plug-ins.
 
 ## 11. Questions for Frank
 
-- **Q1 Formats hosted:** VST3 only, on all three systems (one map per plug-in for every platform in stage 3,
-  as maps go by plug-in ID and VST3 and AU have different IDs)? Or AU on the Mac as well?
-  Proposal: VST3 only.
-- **Q2 Pool size N** (section 7): 256, 512 or 1024 automatable parameters? It cannot change after the first
-  release. More slots mean longer automation lists in the DAW. Proposal: 512.
-- **Q3 Sidechain:** give ORC Link a sidechain input now (for compressors and gates with a key input), or
-  later? Proposal: now, while ORC Link's channel layout can still change without breaking projects.
+Answered by Frank on 18.12.2026:
+- **Q1 Formats hosted:** VST3 only, or AU on the Mac as well? → **VST3, plus AU on the Mac.**
+- **Q2 Pool size N** (section 7): 256, 512 or 1024? → **512.**
+- **Q3 Sidechain:** now or later? → **now.**
 
 ## 12. Checked and not checked
 

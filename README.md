@@ -8,9 +8,21 @@ ORC Link is a plug-in for your DAW that hosts another plug-in and lets the SSL U
 
 Formats: VST3 on macOS, Windows and Linux, and AU on macOS.
 
-**Status: stage 1 of the build plan ([PLAN.md](PLAN.md)).** Audio passes through unchanged and each
-instance reports itself to ORC, with its track's name and colour where the DAW gives them. Hosting a
-plug-in, the control maps and the UC1's pots and keys come in the next stages.
+**Status: stage 2 of the build plan ([PLAN.md](PLAN.md), [PLAN-STAGE2.md](PLAN-STAGE2.md)).** Each
+instance hosts one plug-in, VST3 on every system and AU on macOS. The plug-in's own window sits under
+ORC Link's bar. ORC Link reports the plug-in's latency, saves it with the project, and passes the audio
+through in time when the plug-in is missing on another computer. ORC Link has 512 parameters for the
+DAW's automation. Parameter 1 is the plug-in's first parameter, parameter 2 its second, and so on.
+Bypass fades to the input in 10 ms, delayed by the plug-in's latency. A sidechain input passes on to
+the plug-in's sidechain. The control maps and the UC1's pots and keys come in the next stages.
+
+## The plug-in list
+
+The first time the list opens, ORC Link scans the computer's plug-ins with a small program of its own,
+`orclink-scanner`, one plug-in at a time. A plug-in that crashes or does not answer within 60 seconds
+goes on a skip list, and the DAW keeps running. The list is saved in ORC's settings folder
+(`ORC Link/plugins.xml`) and is the same for every DAW. **Rescan** looks for new and changed plug-ins,
+**Try skipped again** scans the skipped ones once more.
 
 ## How it talks to ORC
 
@@ -29,7 +41,9 @@ ctest --test-dir build
 ```
 
 On macOS, `scripts/validate-mac.sh` runs every check (tests, Steinberg's VST3 validator, `auval`, and
-loading the plug-ins through JUCE's hosting) and installs the plug-ins into `~/Library/Audio/Plug-Ins`.
+loading the plug-ins through JUCE's hosting with the test plug-ins of `tests/testfx` inside) and installs
+the plug-ins into `~/Library/Audio/Plug-Ins`. The test plug-ins are built for these checks only and are
+never installed.
 `scripts/build-linux-docker.sh` builds and tests the Linux version in an Ubuntu 24.04 container.
 
 For testing against ORC's `daw_check` or another port, set `ORCLINK_PORT`:

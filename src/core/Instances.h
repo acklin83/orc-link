@@ -22,7 +22,8 @@ struct Instance {
     Part part = Part::cs;
     std::string track;
     std::optional<std::uint32_t> argb;
-    std::string plugin;   // the hosted plug-in's name; empty in stage 1
+    std::string plugin;   // the hosted plug-in's name; empty when none is loaded
+    bool bypass = false;  // ORC Link's bypass parameter
 };
 
 class Instances {

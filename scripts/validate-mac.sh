@@ -1,6 +1,7 @@
 #!/bin/sh
 # Every automated check of the built plug-ins on macOS:
-#   ctest, Steinberg's VST3 validator, auval, host_check (VST3 and AU).
+#   ctest, Steinberg's VST3 validator, auval, host_check (VST3 and AU, hosting the
+#   test plug-ins of tests/testfx).
 # Installs the plug-ins into ~/Library/Audio/Plug-Ins (auval finds AUs only there).
 # ORCLINK_PORT=9 keeps every loaded instance away from a running ORC.
 # Usage: scripts/validate-mac.sh [build-dir]   VST3SDK=<path> (default ~/Documents/dev/vst3sdk)
@@ -37,6 +38,8 @@ done
 
 echo "== host_check"
 "$B/host_check_artefacts/Release/host_check" \
+  --testfx "$B/OrcLinkTestFx_artefacts/Release/VST3/ORC Link TestFx.vst3" \
+  --plain "$B/OrcLinkTestFxPlain_artefacts/Release/VST3/ORC Link TestFx Plain.vst3" \
   "$B/ORCLink_artefacts/Release/VST3/ORC Link.vst3" "$B/ORCLinkBus_artefacts/Release/VST3/ORC Link Bus.vst3" --au || fail=1
 
 [ $fail = 0 ] && echo "ALL OK" || echo "SOMETHING FAILED"

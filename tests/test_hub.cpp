@@ -204,6 +204,25 @@ void orcList()
     }
 
     orc.forget();
+    hub.setPlugin(b, "Pro-Q 3");
+    check(waitFor([&] { return orc.lines("inst").size() == 1 && orc.lines("strip").size() == 1; }),
+          "plug-in loaded: inst again and, being selected, the strip");
+    if (const auto in = orc.lines("inst"); in.size() == 1) check(s(in[0], "plugin") == "Pro-Q 3", "inst: plug-in name");
+    if (const auto st = orc.lines("strip"); st.size() == 1) check(s(st[0], "plugin") == "Pro-Q 3", "strip: plug-in name");
+
+    orc.forget();
+    hub.setBypass(b, true);
+    check(waitFor([&] { return orc.lines("strip").size() == 1; }), "bypass: the strip again");
+    if (const auto st = orc.lines("strip"); st.size() == 1)
+        check(static_cast<bool>(st[0].getProperty("bypass", {})), "strip: bypassed");
+    check(orc.lines("inst").empty(), "bypass: no inst line");
+    orc.forget();
+    hub.setBypass(b, true);
+    hub.setPlugin(b, "Pro-Q 3");
+    juce::Thread::sleep(100);
+    check(orc.raw().empty(), "the same plug-in and bypass again: nothing sent");
+
+    orc.forget();
     hub.setTrack(a, "Kick", std::nullopt);
     check(waitFor([&] { return orc.lines("inst").size() == 1; }), "track of an unselected one: inst only");
     juce::Thread::sleep(100);

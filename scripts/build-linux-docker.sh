@@ -20,8 +20,11 @@ docker run --rm -v "$PWD:/src:ro" -e JUCE_ARG="$JUCE_ARG" ubuntu:24.04 sh -euc '
   grep -E "^/src/(src|tests|tools)/.*warning" /build.log || echo "no warnings in the ORC Link sources"
   ls -d "/build/ORCLink_artefacts/Release/VST3/ORC Link.vst3" "/build/ORCLinkBus_artefacts/Release/VST3/ORC Link Bus.vst3"
   find /build/*_artefacts/Release/VST3 -name "*.so"
+  ls "/build/ORCLink_artefacts/Release/VST3/ORC Link.vst3/Contents/Resources/"
   cd /build && ctest --output-on-failure
   echo "--- host_check (VST3) ---"
   ORCLINK_PORT=9 /build/host_check_artefacts/Release/host_check \
+    --testfx "/build/OrcLinkTestFx_artefacts/Release/VST3/ORC Link TestFx.vst3" \
+    --plain "/build/OrcLinkTestFxPlain_artefacts/Release/VST3/ORC Link TestFx Plain.vst3" \
     "/build/ORCLink_artefacts/Release/VST3/ORC Link.vst3" "/build/ORCLinkBus_artefacts/Release/VST3/ORC Link Bus.vst3" || echo "host_check exit $?"
 '

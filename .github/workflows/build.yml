@@ -47,7 +47,9 @@ jobs:
         shell: bash
         run: |
           hc=$(find build/host_check_artefacts -type f \( -name host_check -o -name host_check.exe \) | head -1)
-          "$hc" "$(find build/ORCLink_artefacts -type d -name 'ORC Link.vst3' | head -1)" \
+          "$hc" --testfx "$(find build/OrcLinkTestFx_artefacts -type d -name 'ORC Link TestFx.vst3' | head -1)" \
+                --plain "$(find build/OrcLinkTestFxPlain_artefacts -type d -name 'ORC Link TestFx Plain.vst3' | head -1)" \
+                "$(find build/ORCLink_artefacts -type d -name 'ORC Link.vst3' | head -1)" \
                 "$(find build/ORCLinkBus_artefacts -type d -name 'ORC Link Bus.vst3' | head -1)"
 
       - name: Upload
@@ -55,5 +57,7 @@ jobs:
         with:
           name: orc-link-${{ runner.os }}
           path: |
-            build/**/VST3/*.vst3
-            build/**/AU/*.component
+            build/ORCLink_artefacts/**/VST3/*.vst3
+            build/ORCLinkBus_artefacts/**/VST3/*.vst3
+            build/ORCLink_artefacts/**/AU/*.component
+            build/ORCLinkBus_artefacts/**/AU/*.component
