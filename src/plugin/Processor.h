@@ -79,7 +79,6 @@ public:
     void prepareToPlay(double sampleRate, int maxBlock) override;
     void releaseResources() override;
     void reset() override;
-    void setNonRealtime(bool isNonRealtime) noexcept override;
     using juce::AudioProcessor::processBlock;   // the double version stays JUCE's
     void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 

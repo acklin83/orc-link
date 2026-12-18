@@ -321,16 +321,11 @@ void Processor::releaseResources()
 
 void Processor::reset()
 {
-    const juce::SpinLock::ScopedLockType l(procLock_);
+    // AU hosts may call this from the audio thread: never wait for a switch.
+    const juce::SpinLock::ScopedTryLockType l(procLock_);
+    if (!l.isLocked()) return;
     if (hosted_ != nullptr) hosted_->p->reset();
     ring_.clear();
-}
-
-void Processor::setNonRealtime(bool isNonRealtime) noexcept
-{
-    juce::AudioProcessor::setNonRealtime(isNonRealtime);
-    const juce::SpinLock::ScopedLockType l(procLock_);
-    if (hosted_ != nullptr) hosted_->p->setNonRealtime(isNonRealtime);
 }
 
 // ── audio ───────────────────────────────────────────────────────────────────
@@ -360,7 +355,12 @@ void Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&
     // A plug-in's own bypass may drop its latency (JUCE's default does), and the track
     // would jump. The plug-in keeps running, so it has no stale audio when it is back.
     const bool byp = bypass_->get();
-    if (h != nullptr) h->p->setPlayHead(getPlayHead());
+    if (h != nullptr) {
+        h->p->setPlayHead(getPlayHead());
+        // The DAW sets offline rendering on the audio thread, every block (JUCE's VST3
+        // wrapper process()): passed on here, under the lock already held.
+        if (h->p->isNonRealtime() != isNonRealtime()) h->p->setNonRealtime(isNonRealtime());
+    }
 
     const float target = byp ? 0.0f : 1.0f;
     const float step = static_cast<float>(1.0 / (kFadeSeconds * rate_));
