@@ -19,8 +19,8 @@ juce::File listFile()
 
 juce::File scannerExecutable()
 {
-    if (const char* env = std::getenv("ORCLINK_SCANNER"); env != nullptr && *env != 0)
-        return juce::File(juce::String::fromUTF8(env));
+    if (const juce::String env = juce::SystemStats::getEnvironmentVariable("ORCLINK_SCANNER", {}); env.isNotEmpty())
+        return juce::File(env);
     return scannerNextTo(juce::File::getSpecialLocation(juce::File::currentExecutableFile));
 }
 

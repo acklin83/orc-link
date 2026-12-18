@@ -230,8 +230,11 @@ void Editor::hostedChanged()
 void Editor::showChooser(bool show)
 {
     if (show) {
-        chooser_ = std::make_unique<Chooser>(proc_, [this] {
-            juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Editor>(this)] {
+        // Closed later, not from inside the chooser's own button (MSVC needs the
+        // SafePointer made out here, not as an init-capture in the nested lambda).
+        const juce::Component::SafePointer<Editor> safe(this);
+        chooser_ = std::make_unique<Chooser>(proc_, [safe] {
+            juce::MessageManager::callAsync([safe] {
                 if (safe != nullptr) safe->showChooser(false);
             });
         });
