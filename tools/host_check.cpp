@@ -7,7 +7,7 @@
 // for one without), the project state, a missing plug-in, the sidechain, a
 // stereo-only plug-in on a mono track.
 //
-//   ORCLINK_PORT=9 host_check --testfx <TestFx.vst3> --plain <TestFxPlain.vst3> \
+//   ORCLINK_PORT=9 host_check --testfx <TestFx.vst3> --plain <TestFxPlain.vst3>
 //       "build/.../ORC Link.vst3" "build/.../ORC Link.component" [--au]
 //
 // Set ORCLINK_PORT to a port nothing listens on, so the loaded plug-in does not
@@ -157,7 +157,9 @@ void settle()
 // Bypass as the DAW sees it. JUCE's AU host keeps the AU's bypass in a cache it does
 // not refresh (juce_AudioUnitPluginFormatImpl.h AUBypassParameter): for an AU, go to
 // kAudioUnitProperty_BypassEffect itself, as Logic does.
+#if JUCE_MAC
 bool isAU(juce::AudioPluginInstance& p) { return p.getAudioUnitClient() != nullptr; }
+#endif
 
 bool bypassOf(juce::AudioPluginInstance& p)
 {

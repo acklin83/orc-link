@@ -119,9 +119,12 @@ juce::String SharedHost::scanOutcome() const { return outcome_; }
 // ── the hosted plug-in ──────────────────────────────────────────────────────
 
 struct Processor::Hosted : juce::AudioProcessorParameter::Listener, juce::AudioProcessorListener {
-    Hosted(Processor& o, std::unique_ptr<juce::AudioPluginInstance> inst) : owner(o), p(std::move(inst))
+    // loadedFrom: the description the plug-in was loaded with, and is saved with. Not
+    // the instance's own: on Linux that names the .so inside the bundle, which JUCE's
+    // VST3 format does not load again (host_check showed it, 18.12.2026).
+    Hosted(Processor& o, std::unique_ptr<juce::AudioPluginInstance> inst, const juce::PluginDescription& loadedFrom)
+        : owner(o), p(std::move(inst)), desc(loadedFrom)
     {
-        desc = p->getPluginDescription();
         for (auto* prm : p->getParameters()) params.push_back(prm);
         bypass = p->getBypassParameter();
         map = PoolMap::make(static_cast<int>(params.size()), bypass != nullptr ? bypass->getParameterIndex() : -1);
@@ -428,7 +431,7 @@ bool Processor::load(const juce::PluginDescription& d, juce::String& error)
         if (error.isEmpty()) error = d.name + " could not be loaded.";
         return false;
     }
-    auto h = std::make_unique<Hosted>(*this, std::move(inst));
+    auto h = std::make_unique<Hosted>(*this, std::move(inst), d);
     if (!configure_(*h)) {
         error = d.name + " runs neither in mono nor in stereo.";
         return false;
@@ -449,7 +452,9 @@ bool Processor::restore_(const juce::XmlElement& hostedXml, juce::String& error)
     juce::PluginDescription d;
     const auto* descXml = state::descriptionOf(hostedXml);
     std::unique_ptr<juce::AudioPluginInstance> inst;
+    juce::PluginDescription used = d;
     if (descXml != nullptr && d.loadFromXml(*descXml)) {
+        used = d;
         inst = sharedHost_->formats.createPluginInstance(d, rate_, block_, error);
         if (inst == nullptr) {
             // Installed somewhere else since: the same plug-in by its ID in the list.
@@ -459,13 +464,16 @@ bool Processor::restore_(const juce::XmlElement& hostedXml, juce::String& error)
                     || t.fileOrIdentifier == d.fileOrIdentifier)
                     continue;
                 inst = sharedHost_->formats.createPluginInstance(t, rate_, block_, error);
-                if (inst != nullptr) break;
+                if (inst != nullptr) {
+                    used = t;
+                    break;
+                }
             }
         }
     }
     std::unique_ptr<Hosted> h;
     if (inst != nullptr) {
-        h = std::make_unique<Hosted>(*this, std::move(inst));
+        h = std::make_unique<Hosted>(*this, std::move(inst), used);
         if (!configure_(*h)) h.reset();
     }
     if (h == nullptr) {
